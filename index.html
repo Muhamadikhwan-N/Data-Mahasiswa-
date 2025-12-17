@@ -1,0 +1,196 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manajemen Mahasiswa (Lengkap)</title>
+<style>
+body{margin:0;font-family:'Segoe UI',Tahoma,Verdana,sans-serif;background:#f4f4f9;color:#333}
+.navbar{background:linear-gradient(315deg,#4b6cb7 0%,#182848 74%);color:#fff;padding:20px;text-align:center;font-size:28px;font-weight:bold}
+.container{width:95%;max-width:1200px;margin:30px auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:25px;margin-bottom:25px}
+.card{background:#fff;padding:25px;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,.1)}
+.card h3{color:#4b6cb7}
+input,select,button{width:100%;padding:12px;margin:8px 0;border-radius:8px;border:1px solid #ccc}
+button{background:#4b6cb7;color:#fff;font-weight:bold;border:none;cursor:pointer}
+button:hover{background:#3a4f7b}
+.table{width:100%;border-collapse:collapse;background:#fff}
+.table th,.table td{text-align:center;padding:12px;border-bottom:1px solid #eee}
+.table th{background:#f0f2f5;color:#4b6cb7}
+.highlight{background:#d0e1ff!important}
+.alert{color:red;font-weight:bold}
+</style>
+</head>
+<body>
+<div class="navbar">Manajemen Mahasiswa (Lengkap)</div>
+<div class="container">
+
+<!-- Dashboard -->
+<div class="grid">
+  <div class="card"><h3>Total Mahasiswa</h3><h2 id="totalMahasiswa">0</h2></div>
+  <div class="card"><h3>Total Jurusan</h3><h2 id="totalJurusan">0</h2></div>
+  <div class="card"><h3>Jurusan Terbanyak</h3><h2 id="jurusanTerbanyak">-</h2></div>
+</div>
+
+<!-- Tambah -->
+<div class="card">
+  <h3>Tambah Mahasiswa</h3>
+  <input id="nim" placeholder="NIM (8-12 digit)">
+  <input id="nama" placeholder="Nama">
+  <input id="jurusan" placeholder="Jurusan">
+  <input id="email" placeholder="Email">
+  <p id="pesan" class="alert"></p>
+  <button onclick="tambahMahasiswa()">Tambah</button>
+</div>
+
+<!-- Search -->
+<div class="grid">
+  <div class="card">
+    <h3>Sequential Search</h3>
+    <input id="searchSequential" placeholder="NIM">
+    <button onclick="sequentialSearch()">Cari</button>
+  </div>
+  <div class="card">
+    <h3>Linear Search</h3>
+    <input id="searchNIM" placeholder="NIM">
+    <button onclick="linearSearch()">Cari</button>
+  </div>
+  <div class="card">
+    <h3>Binary Search</h3>
+    <input id="searchBinary" placeholder="NIM">
+    <button onclick="binarySearch()">Cari</button>
+  </div>
+</div>
+
+<!-- Sorting -->
+<div class="card">
+  <h3>Sorting</h3>
+  <select id="sortMethod">
+    <option value="insertion">Insertion Sort</option>
+    <option value="merge">Merge Sort</option>
+  </select>
+  <button onclick="urutkan()">Urutkan</button>
+</div>
+
+<!-- Tabel -->
+<div class="card">
+<table class="table">
+<thead><tr><th>NIM</th><th>Nama</th><th>Jurusan</th><th>Email</th><th>Aksi</th></tr></thead>
+<tbody id="tableBody"></tbody>
+</table>
+</div>
+
+<!-- Export / Import -->
+<div class="card">
+  <h3>Export / Import</h3>
+  <button onclick="exportCSV()">Export CSV</button>
+  <button onclick="exportExcel()">Export Excel</button>
+  <input type="file" accept=".csv" onchange="importCSV(event)">
+</div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+<script>
+let data = JSON.parse(localStorage.getItem("mahasiswa")||"[]");
+let hasil=null;
+
+function render(){
+  tableBody.innerHTML="";
+  data.forEach(m=>{
+    let tr=document.createElement("tr");
+    if(hasil===m.nim) tr.classList.add("highlight");
+    tr.innerHTML=`<td>${m.nim}</td><td>${m.nama}</td><td>${m.jurusan}</td><td>${m.email}</td>
+    <td><button onclick="editMahasiswa('${m.nim}')">Edit</button>
+        <button onclick="hapusMahasiswa('${m.nim}')">Hapus</button></td>`;
+    tableBody.appendChild(tr);
+  });
+  updateDashboard();
+}
+
+function tambahMahasiswa(){
+  const n=nim.value.trim(),na=nama.value.trim(),j=jurusan.value.trim(),e=email.value.trim();
+  if(!/^\d{8,12}$/.test(n)) return pesan.textContent="NIM tidak valid";
+  data.push({nim:n,nama:na,jurusan:j,email:e});
+  localStorage.setItem("mahasiswa",JSON.stringify(data));
+  pesan.textContent="";render();
+}
+
+function editMahasiswa(nimKey){
+  let m=data.find(x=>x.nim===nimKey);
+  let na=prompt("Nama",m.nama);
+  let j=prompt("Jurusan",m.jurusan);
+  let e=prompt("Email",m.email);
+  if(na&&j&&e){m.nama=na;m.jurusan=j;m.email=e;localStorage.setItem("mahasiswa",JSON.stringify(data));render();}
+}
+
+function hapusMahasiswa(nimKey){
+  if(confirm("Hapus data?")){
+    data=data.filter(m=>m.nim!==nimKey);
+    localStorage.setItem("mahasiswa",JSON.stringify(data));
+    render();
+  }
+}
+
+function sequentialSearch(){hasil=null;for(let m of data){if(m.nim===searchSequential.value){hasil=m.nim;break}};if(!hasil)alert("Tidak ditemukan");render();}
+function linearSearch(){hasil=null;data.forEach(m=>{if(m.nim===searchNIM.value)hasil=m.nim});if(!hasil)alert("Tidak ditemukan");render();}
+function binarySearch(){data.sort((a,b)=>a.nim.localeCompare(b.nim));let l=0,r=data.length-1;hasil=null;
+  while(l<=r){let mid=Math.floor((l+r)/2);
+    if(data[mid].nim===searchBinary.value){hasil=data[mid].nim;break}
+    else if(data[mid].nim<searchBinary.value)l=mid+1;else r=mid-1}
+  if(!hasil)alert("Tidak ditemukan");render();}
+
+function urutkan(){
+  if(sortMethod.value==="insertion") insertionSort(data);
+  else data=mergeSort(data);
+  localStorage.setItem("mahasiswa",JSON.stringify(data));render();
+}
+
+function insertionSort(arr){
+  for(let i=1;i<arr.length;i++){let k=arr[i],j=i-1;
+    while(j>=0&&arr[j].nim>k.nim){arr[j+1]=arr[j];j--}
+    arr[j+1]=k;}}
+
+function mergeSort(arr){if(arr.length<=1)return arr;
+  let m=Math.floor(arr.length/2);
+  return merge(mergeSort(arr.slice(0,m)),mergeSort(arr.slice(m)));}
+function merge(a,b){let r=[],i=0,j=0;
+  while(i<a.length&&j<b.length) r.push(a[i].nim<=b[j].nim?a[i++]:b[j++]);
+  return r.concat(a.slice(i)).concat(b.slice(j));}
+
+function updateDashboard(){
+  totalMahasiswa.textContent=data.length;
+  const j=data.map(m=>m.jurusan);
+  totalJurusan.textContent=[...new Set(j)].length;
+  if(j.length){let c={};j.forEach(x=>c[x]=(c[x]||0)+1);
+    jurusanTerbanyak.textContent=Object.keys(c).reduce((a,b)=>c[a]>c[b]?a:b)}
+}
+
+function exportCSV(){
+  let csv="NIM,Nama,Jurusan,Email\n";
+  data.forEach(m=>csv+=`${m.nim},${m.nama},${m.jurusan},${m.email}\n`);
+  let a=document.createElement("a");
+  a.href="data:text/csv;charset=utf-8,"+encodeURI(csv);
+  a.download="mahasiswa.csv";a.click();}
+
+function exportExcel(){
+  const wb=XLSX.utils.book_new();
+  const ws=XLSX.utils.json_to_sheet(data);
+  XLSX.utils.book_append_sheet(wb,ws,"Mahasiswa");
+  XLSX.writeFile(wb,"mahasiswa.xlsx");}
+
+function importCSV(e){
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=x=>{x.target.result.split("\n").slice(1).forEach(l=>{
+    let [n,na,j,e]=l.split(",");
+    if(n&&na&&j&&e)data.push({nim:n,nama:na,jurusan:j,email:e});});
+    localStorage.setItem("mahasiswa",JSON.stringify(data));render();};
+  r.readAsText(f);}
+
+render();
+</script>
+</body>
+</html>
+```
